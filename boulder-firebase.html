@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Boulder závod</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a66;--ac:#d9480f;--acx:#fff;--bd:#dcdad3;--ok:#2b8a3e;--wa:#c92a2a}
 @media (prefers-color-scheme:dark){:root{--bg:#171716;--card:#232321;--tx:#f0efea;--mut:#a09f98;--bd:#3a3935;--ac:#ff7a3d;--acx:#171716;--ok:#69db7c;--wa:#ff8787}}
@@ -131,14 +132,17 @@ function enqueue(v){const id=v.trim().toUpperCase();if(!id)return;
 $('addId').onclick=()=>{enqueue($('rid').value);$('rid').value=''};
 $('rid').onkeydown=e=>{if(e.key==='Enter')$('addId').click()};
 $('scan').onclick=async()=>{
- if(!('BarcodeDetector' in window)){toast('Skener zde není – zadej ID ručně');return}
+ const nat='BarcodeDetector' in window;if(!nat&&typeof jsQR==='undefined'){toast('Skener se nenačetl – zadej ID ručně');return}
  const v=$('vid');let st,on=true;
  try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch(e){toast('Kamera není povolena');return}
  const stop=()=>{on=false;st.getTracks().forEach(t=>t.stop());v.hidden=true};
  v.srcObject=st;v.hidden=false;await v.play();v.onclick=stop;
- const d=new BarcodeDetector({formats:['qr_code']});let last='',t0=0;
- const loop=async()=>{if(!on)return;try{const c=await d.detect(v);
-  if(c.length&&(c[0].rawValue!==last||Date.now()-t0>3000)){last=c[0].rawValue;t0=Date.now();enqueue(last);if(navigator.vibrate)navigator.vibrate(60)}}catch(e){}requestAnimationFrame(loop)};loop()};
+ const d=nat?new BarcodeDetector({formats:['qr_code']}):null,cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});let last='',t0=0,tk=0;
+ const read=async()=>{if(d){const c=await d.detect(v);return c.length?c[0].rawValue:''}
+  if(!v.videoWidth)return'';const w=480,h=Math.round(w*v.videoHeight/v.videoWidth);cv.width=w;cv.height=h;cx.drawImage(v,0,0,w,h);
+  const r=jsQR(cx.getImageData(0,0,w,h).data,w,h);return r?r.data:''};
+ const loop=async()=>{if(!on)return;if(Date.now()-tk>(d?0:150)){tk=Date.now();try{const c=await read();
+  if(c&&(c!==last||Date.now()-t0>3000)){last=c;t0=Date.now();enqueue(c);if(navigator.vibrate)navigator.vibrate(60)}}catch(e){}}requestAnimationFrame(loop)};loop()};
 const A=()=>{if(L.act&&L.act.a<1)L.act.a=1};
 $('bK').onclick=()=>{L.act.a++;sv();rJ()};
 $('bP').onclick=()=>{const a=L.act;a.a++;
