@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Boulder závod</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#6b6a66;--ac:#d9480f;--acx:#fff;--bd:#dcdad3;--ok:#2b8a3e;--wa:#c92a2a}
+@media (prefers-color-scheme:dark){:root{--bg:#171716;--card:#232321;--tx:#f0efea;--mut:#a09f98;--bd:#3a3935;--ac:#ff7a3d;--acx:#171716;--ok:#69db7c;--wa:#ff8787}}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+header{display:flex;align-items:center;gap:8px;padding:10px 14px;font-weight:700}
+header b{flex:1}.bd{font-size:13px;font-weight:600;color:var(--mut)}.bd.w{color:var(--wa)}.bd.g{color:var(--ok)}
+main{max-width:640px;margin:0 auto;padding:0 12px 30px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:14px;margin:0 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+button,input,select,textarea{font:inherit;color:var(--tx)}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg)}
+.btn{background:var(--ac);color:var(--acx);border:0;border-radius:10px;padding:12px 16px;font-weight:700}
+.btn.s{background:none;color:var(--tx);border:1px solid var(--bd)}.btn.w{background:var(--wa);color:#fff}
+.btn.big{width:100%;font-size:20px;padding:20px}.btn:disabled{opacity:.35}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}.row>*{flex:1}.row>.f0{flex:0 0 auto}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.grid button{padding:12px 0;border:1px solid var(--bd);background:var(--bg);border-radius:8px;font-weight:700}
+.grid button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.mut{color:var(--mut);font-size:14px}.nm{font-size:24px;font-weight:700}.num{font-size:84px;font-weight:800;line-height:1;color:var(--ac)}
+.act{text-align:center}.sec{display:none}.sec.on{display:block}
+.q{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}.q span{flex:1}
+video{width:100%;border-radius:10px;margin-bottom:8px}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--bd);text-align:center;white-space:nowrap}th:nth-child(2),td:nth-child(2){text-align:left}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:20px;opacity:0;transition:.3s;pointer-events:none;z-index:9}#toast.on{opacity:1}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.kc{border:1px dashed #888;border-radius:8px;padding:8px;text-align:center;break-inside:avoid;background:#fff;color:#000}.kc svg{width:110px;height:110px}.kc b{display:block}
+@media print{header,.noprint{display:none!important}body{background:#fff;color:#000}.card{border:0}}
+</style></head><body>
+<header><b id="ttl">🧗 Boulder závod</b><span id="badge" class="bd"></span><button class="btn s" id="gear" style="padding:6px 12px">⚙</button></header>
+<main>
+
+<section class="sec" id="setup">
+ <div class="card"><h2>Firebase</h2>
+  <input id="fb" placeholder="https://xxxx-default-rtdb.europe-west1.firebasedatabase.app" autocapitalize="off">
+  <p class="mut">Adresa Realtime Database. Bez ní appka funguje jen lokálně.</p></div>
+ <div class="card"><h2>Kolo (kategorie)</h2>
+  <div class="row"><select id="cat"></select><button class="btn s f0" id="ld">Načíst účastníky</button></div>
+  <div class="mut" id="ldst"></div></div>
+ <div class="card"><h2>Moje stanoviště (boulder)</h2><div class="grid" id="bg"></div>
+  <h2 style="margin-top:12px">Boulder bez zóny</h2><input id="nz" placeholder="9,10"></div>
+ <button class="btn big" id="go">Začít rozhodovat</button>
+ <button class="btn s" style="width:100%;margin-top:10px" id="toOrg">Pořadatel: výsledky, závodníci, karty</button>
+</section>
+
+<section class="sec" id="judge">
+ <div class="card">
+  <div class="row"><input id="rid" placeholder="ID (Z015)" autocapitalize="characters"><button class="btn f0" id="scan">📷 Skenovat</button><button class="btn s f0" id="addId">+</button></div>
+  <video id="vid" hidden playsinline muted></video>
+  <div id="act" class="act"></div></div>
+ <div class="row"><button class="btn big" id="bP">Spadl → na konec čekačky</button></div>
+ <div class="row"><button class="btn s" id="bK">Pokus – zkouší dál</button></div>
+ <div class="row"><button class="btn" id="bZ">Zóna</button><button class="btn" id="bT">Top</button></div>
+ <div class="row"><button class="btn s" id="bM">− pokus</button><button class="btn s" id="bE">Ukončit bez topu</button></div>
+ <div class="card"><h2>Čekačka (<span id="qn">0</span>)</h2><div id="ql" class="mut"></div></div>
+ <div class="row"><button class="btn s" id="bU">↶ Vrátit poslední</button><button class="btn" id="bF">☁ Odeslat vše</button></div>
+</section>
+
+<section class="sec" id="org">
+ <div class="row"><button class="btn s" data-o="res">Výsledky</button><button class="btn s" data-o="rac">Závodníci</button><button class="btn s" data-o="kar">Karty</button><button class="btn s f0" id="oBack">←</button></div>
+ <div class="card o" id="o-res"><div class="row"><select id="rc"></select><button class="btn f0" id="rf">Obnovit</button><button class="btn s f0 noprint" onclick="window.print()">🖨</button></div><div id="ro"></div>
+  <div class="mut">Řazení: topy → zóny → méně pokusů na topy → méně pokusů na zóny.</div></div>
+ <div class="card o" id="o-rac"><textarea id="bulk" rows="5" placeholder="Jedno dítě na řádek: Jméno;Kategorie"></textarea>
+  <button class="btn big" style="margin-top:8px;font-size:16px;padding:14px" id="ab">Přidat a odeslat do Firebase</button><div id="rl" style="margin-top:10px"></div></div>
+ <div class="card o" id="o-kar"><div class="row"><select id="kc"></select><button class="btn f0" id="mk">Vytvořit</button><button class="btn s f0 noprint" onclick="window.print()">🖨</button></div><div class="cards" id="ko"></div></div>
+</section>
+</main><div id="toast"></div>
+<script>
+const $=i=>document.getElementById(i),K='boulder_fb_v2';
+let L={fb:'',st:0,cat:'',nz:'9,10',racers:{},scores:{},queue:[],act:null,last:''};
+try{Object.assign(L,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+L.queue=L.queue.map(q=>typeof q==='string'?{id:q,a:0,z:0}:q);
+const sv=()=>{try{localStorage.setItem(K,JSON.stringify(L))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const base=()=>L.fb.trim().replace(/\/+$/,''),nzl=()=>L.nz.split(/[,; ]+/).map(Number).filter(Boolean);
+const nm=id=>L.racers[id]?L.racers[id].n:'? '+id;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2400)}
+async function api(p,m,b){if(!base())throw 0;const c=new AbortController(),h=setTimeout(()=>c.abort(),7000);
+ try{const r=await fetch(base()+p+'.json',{method:m||'GET',body:b?JSON.stringify(b):undefined,signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(h)}}
+function show(id){document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id===id));$('gear').hidden=id==='setup'}
+
+/* sync: always local first, then Firebase, retry in background */
+function badge(){const n=Object.values(L.scores).filter(s=>!s.ok).length,b=$('badge');
+ b.textContent=!base()?'jen lokálně':n?'☁ čeká '+n:'☁ vše odesláno';b.className='bd '+(n?'w':'g')}
+async function flush(force){if(!base()||flush.b)return-1;flush.b=1;let n=0;
+ for(const[k,s]of Object.entries(L.scores)){if(s.ok&&!force)continue;
+  try{await api('/scores/'+k,'PUT',{b:s.b,r:s.r,z:s.z,t:s.t,a:s.a,ts:s.ts});s.ok=1;n++}catch(e){flush.f=1;break}}
+ flush.b=0;sv();badge();return n}
+setInterval(()=>flush(),8000);addEventListener('online',()=>flush());
+async function pull(){try{L.racers=(await api('/racers'))||{};sv();return 1}catch(e){return 0}}
+const cats=()=>[...new Set(Object.values(L.racers).map(r=>r.c||'Bez kategorie'))];
+function fillCats(sel,all){const o=cats();sel.innerHTML=(all?'<option value="">Všechny</option>':'')+o.map(c=>`<option>${esc(c)}</option>`).join('')}
+
+/* setup */
+function rSetup(){$('fb').value=L.fb;$('nz').value=L.nz;fillCats($('cat'));if(L.cat)$('cat').value=L.cat;
+ $('bg').innerHTML=Array.from({length:10},(_,i)=>`<button data-b="${i+1}" class="${L.st===i+1?'on':''}">${i+1}</button>`).join('');
+ $('ldst').textContent=Object.keys(L.racers).length+' závodníků v telefonu';$('ttl').textContent='🧗 Nastavení'}
+$('bg').onclick=e=>{if(e.target.dataset.b){L.st=+e.target.dataset.b;rSetup()}};
+$('ld').onclick=async()=>{L.fb=$('fb').value;$('ld').textContent='…';const ok=await pull();$('ld').textContent='Načíst účastníky';
+ const c=$('cat').value;rSetup();if(c)$('cat').value=c;toast(ok?'Načteno: '+Object.keys(L.racers).length:'Nepodařilo se načíst – použije se uložený seznam')};
+$('go').onclick=async()=>{L.fb=$('fb').value;L.nz=$('nz').value||'';L.cat=$('cat').value;
+ if(!L.st){toast('Vyber stanoviště');return}
+ if(!L.cat&&cats().length){toast('Vyber kolo');return}
+ sv();await pull();startJ()};
+$('gear').onclick=()=>{rSetup();show('setup')};
+$('toOrg').onclick=()=>{L.fb=$('fb').value;sv();$('ttl').textContent='🧗 Pořadatel';show('org');oTab('res')};
+
+/* judge */
+function startJ(){$('ttl').textContent='Boulder '+L.st+(L.cat?' · '+L.cat:'');$('bZ').hidden=nzl().includes(L.st);show('judge');promote();rJ();badge()}
+function promote(){if(!L.act&&L.queue.length){const q=L.queue.shift();L.act={id:q.id,a:q.a,z:q.z,t:0}}sv()}
+function rJ(){const a=L.act;
+ $('act').innerHTML=a?`<div class="nm">${esc(nm(a.id))}</div><div class="mut">${esc((L.racers[a.id]||{}).c||'')}${L.racers[a.id]&&L.cat&&L.racers[a.id].c!==L.cat?' <b style="color:var(--wa)">⚠ jiná kategorie</b>':''}</div><div class="num">${a.a}</div><div class="mut">pokusů${a.z?' · zóna na '+a.z+'.':''}</div>`:'<div class="mut" style="padding:16px 0">Nikdo neleze – naskenuj kartičku.</div>';
+ ['bP','bK','bZ','bT','bM','bE'].forEach(i=>$(i).disabled=!a);
+ $('qn').textContent=L.queue.length;
+ $('ql').innerHTML=L.queue.map((q,i)=>`<div class="q"><b>${i+1}.</b><span>${esc(nm(q.id))}${q.a?` <span class="mut">(${q.a} pok.${q.z?', zóna':''})</span>`:''}</span>${[['up','↑'],['dn','↓'],['go','▶'],['rm','✕']].map(x=>`<button class="btn s" data-m="${x[0]}" data-i="${i}" style="padding:6px 11px">${x[1]}</button>`).join('')}</div>`).join('')||'Prázdná.'}
+$('ql').onclick=e=>{const m=e.target.dataset.m,i=+e.target.dataset.i,q=L.queue;if(!m)return;
+ if(m==='up'&&i>0){const t=q[i-1];q[i-1]=q[i];q[i]=t}
+ if(m==='dn'&&i<q.length-1){const t=q[i+1];q[i+1]=q[i];q[i]=t}
+ if(m==='rm')q.splice(i,1);
+ if(m==='go'){const c=L.act,x=q.splice(i,1)[0];if(c)q.push({id:c.id,a:c.a,z:c.z});L.act={id:x.id,a:x.a,z:x.z,t:0}}
+ sv();rJ()};
+function enqueue(v){const id=v.trim().toUpperCase();if(!id)return;
+ if(L.queue.some(q=>q.id===id)||(L.act&&L.act.id===id)){toast('Už je ve frontě');return}
+ L.queue.push({id:id,a:0,z:0});promote();rJ();toast((L.racers[id]?'Přidán: '+L.racers[id].n:'Neznámé ID '+id+' – přidáno'))}
+$('addId').onclick=()=>{enqueue($('rid').value);$('rid').value=''};
+$('rid').onkeydown=e=>{if(e.key==='Enter')$('addId').click()};
+$('scan').onclick=async()=>{
+ if(!('BarcodeDetector' in window)){toast('Skener zde není – zadej ID ručně');return}
+ const v=$('vid');let st,on=true;
+ try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch(e){toast('Kamera není povolena');return}
+ const stop=()=>{on=false;st.getTracks().forEach(t=>t.stop());v.hidden=true};
+ v.srcObject=st;v.hidden=false;await v.play();v.onclick=stop;
+ const d=new BarcodeDetector({formats:['qr_code']});let last='',t0=0;
+ const loop=async()=>{if(!on)return;try{const c=await d.detect(v);
+  if(c.length&&(c[0].rawValue!==last||Date.now()-t0>3000)){last=c[0].rawValue;t0=Date.now();enqueue(last);if(navigator.vibrate)navigator.vibrate(60)}}catch(e){}requestAnimationFrame(loop)};loop()};
+const A=()=>{if(L.act&&L.act.a<1)L.act.a=1};
+$('bK').onclick=()=>{L.act.a++;sv();rJ()};
+$('bP').onclick=()=>{const a=L.act;a.a++;
+ if(!L.queue.length){toast('Nikdo další nečeká – zůstává');sv();rJ();return}
+ L.queue.push({id:a.id,a:a.a,z:a.z});L.act=null;promote();rJ();toast(nm(a.id)+' → na konec čekačky')};
+$('bM').onclick=()=>{const a=L.act;a.a=Math.max(0,a.a-1);if(a.z>a.a)a.z=0;sv();rJ()};
+$('bZ').onclick=()=>{A();if(!L.act.z)L.act.z=L.act.a;sv();rJ()};
+$('bT').onclick=()=>{A();L.act.t=L.act.a;finish()};
+$('bE').onclick=e=>{if(e.target.dataset.a!=='1'){e.target.dataset.a='1';e.target.textContent='Opravdu ukončit?';setTimeout(()=>{e.target.dataset.a='0';e.target.textContent='Ukončit bez topu'},3000);return}
+ e.target.dataset.a='0';e.target.textContent='Ukončit bez topu';finish()};
+function finish(){const a=L.act,nz=nzl().includes(L.st);
+ const z=nz?0:(a.t&&!a.z?a.t:a.z),k='b'+L.st+'_'+a.id;
+ L.scores[k]={b:L.st,r:a.id,z:z,t:a.t,a:a.a,ts:Date.now(),ok:0};L.last=k;L.act=null;promote();sv();rJ();badge();
+ toast('Uloženo: '+nm(a.id));flush()}
+$('bU').onclick=async()=>{const s=L.scores[L.last];if(!s){toast('Není co vracet');return}
+ const k=L.last;delete L.scores[k];L.last='';if(s.ok){try{await api('/scores/'+k,'DELETE')}catch(e){}}
+ if(L.act)L.queue.unshift({id:L.act.id,a:L.act.a,z:L.act.z});L.act={id:s.r,a:s.a,z:s.z,t:0};sv();rJ();badge();toast('Vráceno – pokračuj')};
+$('bF').onclick=async()=>{$('bF').textContent='Odesílám…';const n=await flush(true);$('bF').textContent='☁ Odeslat vše';
+ toast(n<0?'Firebase není nastaven':flush.f&&n<Object.keys(L.scores).length?'Nepodařilo se odeslat vše – zkus znovu s připojením':'Odesláno '+n+' zápisů');flush.f=0};
+
+/* organiser */
+function oTab(t){document.querySelectorAll('.o').forEach(d=>d.hidden=d.id!=='o-'+t);
+ if(t==='res')res();if(t==='rac'){fillCats($('kc'),1);rList()}if(t==='kar')fillCats($('kc'),1)}
+document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>oTab(b.dataset.o));
+$('oBack').onclick=()=>{L.st?startJ():(rSetup(),show('setup'))};
+async function res(){await pull();let rem={};try{rem=(await api('/scores'))||{}}catch(e){toast('Offline – výsledky z tohoto telefonu')}
+ const all={...rem};Object.entries(L.scores).forEach(([k,s])=>{if(!all[k]||(all[k].ts||0)<s.ts)all[k]=s});
+ const c=$('rc'),old=c.value;fillCats(c);if(cats().includes(old))c.value=old;
+ const m={};Object.entries(L.racers).forEach(([id,r])=>{if((r.c||'Bez kategorie')===c.value)m[id]={n:r.n,t:0,z:0,ta:0,za:0}});
+ Object.values(all).forEach(s=>{const o=m[s.r];if(!o)return;if(s.z>0){o.z++;o.za+=s.z}if(s.t>0){o.t++;o.ta+=s.t}});
+ const rows=Object.values(m).sort((a,b)=>b.t-a.t||b.z-a.z||a.ta-b.ta||a.za-b.za),key=o=>[o.t,o.z,o.ta,o.za].join();let rk=0;
+ $('ro').innerHTML=rows.length?`<div class="wrap"><table><tr><th>#</th><th>Jméno</th><th>Top</th><th>Zóna</th><th>Pok.T</th><th>Pok.Z</th></tr>${rows.map((o,i)=>{if(!i||key(o)!==key(rows[i-1]))rk=i+1;return`<tr><td><b>${rk}.</b></td><td>${esc(o.n)}</td><td>${o.t}</td><td>${o.z}</td><td>${o.ta}</td><td>${o.za}</td></tr>`}).join('')}</table></div>`:'<p class="mut">Žádní závodníci.</p>'}
+$('rf').onclick=res;$('rc').onchange=res;
+function rList(){const e=Object.entries(L.racers);$('rl').innerHTML='<div class="mut">'+e.length+' závodníků</div>'+e.map(([id,r])=>`<div class="q"><b>${id}</b><span>${esc(r.n)} <span class="mut">${esc(r.c||'')}</span></span></div>`).join('')}
+$('ab').onclick=async()=>{await pull();let n=0;Object.keys(L.racers).forEach(k=>{const m=/^Z(\d+)$/.exec(k);if(m)n=Math.max(n,+m[1])});
+ const add={};$('bulk').value.split('\n').forEach(l=>{l=l.trim();if(!l)return;const[a,b]=l.split(';');n++;add['Z'+String(n).padStart(3,'0')]={n:a.trim(),c:(b||'').trim()}});
+ Object.assign(L.racers,add);sv();$('bulk').value='';rList();
+ try{await api('/racers','PATCH',add);toast('Přidáno a odesláno: '+Object.keys(add).length)}catch(e){toast('Uloženo jen v telefonu – Firebase nedostupný')}};
+$('mk').onclick=()=>{if(typeof qrcode==='undefined'){toast('QR knihovna se nenačetla (potřeba internet)');return}
+ const c=$('kc').value;$('ko').innerHTML=Object.entries(L.racers).filter(([i,r])=>!c||(r.c||'Bez kategorie')===c).map(([id,r])=>{const q=qrcode(0,'M');q.addData(id);q.make();
+  return`<div class="kc">${q.createSvgTag(4,0)}<b>${esc(r.n)}</b>${id} · ${esc(r.c||'')}</div>`}).join('')};
+
+/* init */
+badge();if(L.st&&L.cat)startJ();else{rSetup();show('setup')}
+</script></body></html>
